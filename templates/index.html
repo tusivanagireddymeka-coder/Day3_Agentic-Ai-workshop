@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Autonomous Multi-Agent Travel Planner{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="badge badge-teal">Local-First Multi-Agent AI · Zero Paid APIs</span>
+      <h1>Three Specialized AI Agents. One Cohesive Travel Plan.</h1>
+      <p class="lead">
+        {{ app_name }} coordinates an independent <strong>Destination Agent</strong>, <strong>Budget Agent</strong>,
+        and <strong>Itinerary Agent</strong> through a validating Travel Coordinator—turning your INR budget,
+        group size, and travel style into a personalized, exportable trip blueprint.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('planner') }}" class="btn btn-primary">Start Planning Your Trip</a>
+        <a href="{{ url_for('plans_list_view') }}" class="btn btn-secondary">View Saved Plans</a>
+      </div>
+      <div style="margin-top: 18px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        {% if ollama_health.available %}
+          <span class="badge badge-green">Ollama Online · {{ ollama_health.installed_models|length }} local model(s)</span>
+        {% else %}
+          <span class="badge badge-amber">Ollama Offline · Deterministic Fallback Ready</span>
+        {% endif %}
+        <span class="badge badge-slate">Optimized for Intel Core i5 · 8 GB RAM</span>
+      </div>
+    </div>
+    <div>
+      <img src="{{ url_for('static', filename='images/hero-travel.svg') }}" alt="Multi-Agent AI Travel Illustration" class="hero-illustration" />
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>Multi-Agent Architecture</h2>
+      <p>Each agent runs as its own Python module with an isolated system prompt, structured JSON schema, and cross-agent validation.</p>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-node coordinator">
+        <span class="badge badge-slate">Orchestrator</span>
+        <h3>Travel Coordinator</h3>
+        <p style="color:var(--ink-muted); font-size:0.92rem;">
+          Manages StateGraph execution, logs every agent step to SQLite, detects budget overruns, and prevents infinite loops.
+        </p>
+      </div>
+      <div class="arch-node">
+        <span class="badge badge-teal">Agent 1</span>
+        <h3>Destination Agent</h3>
+        <p style="color:var(--ink-muted); font-size:0.92rem;">
+          Analyzes origin, distance, interests, and seasonal fit to rank popular spots and hidden gems with suitability scores.
+        </p>
+      </div>
+      <div class="arch-node budget">
+        <span class="badge badge-blue">Agent 2</span>
+        <h3>Budget Agent</h3>
+        <p style="color:var(--ink-muted); font-size:0.92rem;">
+          Breaks down INR costs across 7 categories (group &amp; per-person), compares economical swaps, and optimizes overruns.
+        </p>
+      </div>
+      <div class="arch-node itinerary">
+        <span class="badge badge-amber">Agent 3</span>
+        <h3>Itinerary Agent</h3>
+        <p style="color:var(--ink-muted); font-size:0.92rem;">
+          Clusters attractions geographically into realistic morning, afternoon, and evening slots with meals, transit, and rest time.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <h2>How It Works</h2>
+      <p>Transparent execution from preferences to downloadable PDF travel report.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <span class="badge badge-teal">Step 1</span>
+        <h3 style="margin:10px 0 6px;">Share Preferences &amp; Budget</h3>
+        <p style="color:var(--ink-muted); margin:0;">Enter starting city, preferred destination or theme, INR budget, travelers, duration, and travel style.</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-blue">Step 2</span>
+        <h3 style="margin:10px 0 6px;">Watch Agents Collaborate Live</h3>
+        <p style="color:var(--ink-muted); margin:0;">Track real backend agent progress, validation checks, and budget optimization loops on the Execution Dashboard.</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-green">Step 3</span>
+        <h3 style="margin:10px 0 6px;">Explore, Customize &amp; Export PDF</h3>
+        <p style="color:var(--ink-muted); margin:0;">Inspect destination alternatives, Chart.js budget graphs, collapsible daily schedules, and export print-ready PDFs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if recent_plans %}
+<section class="section">
+  <div class="container">
+    <div class="section-header" style="display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h2>Recent Saved Plans</h2>
+        <p>Persisted locally in SQLite across application restarts.</p>
+      </div>
+      <a href="{{ url_for('plans_list_view') }}" class="btn btn-secondary btn-sm">Manage All Plans</a>
+    </div>
+    <div class="grid-3">
+      {% for p in recent_plans[:3] %}
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span class="badge {% if p.status == 'completed' %}badge-green{% else %}badge-blue{% endif %}">{{ p.status|upper }}</span>
+          <small style="color:var(--ink-subtle);">{{ p.start_date }}</small>
+        </div>
+        <h3 style="margin:10px 0 6px; font-size:1.05rem;">{{ p.title }}</h3>
+        <p style="color:var(--ink-muted); font-size:0.9rem; margin:0 0 14px;">
+          ₹{{ "{:,.0f}".format(p.budget_inr) }} · {{ p.num_travelers }} traveler(s) · {{ p.travel_style }}
+        </p>
+        <a href="{{ url_for('dashboard_plan', plan_id=p.id) }}" class="btn btn-secondary btn-sm">Open Plan</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

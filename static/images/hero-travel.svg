@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="720" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="55%" stop-color="#CCFBF1"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <linearGradient id="mtn1" x1="0" y1="180" x2="0" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#115E59"/>
+    </linearGradient>
+    <linearGradient id="mtn2" x1="0" y1="220" x2="0" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="460" rx="28" fill="url(#sky)"/>
+  <circle cx="575" cy="105" r="52" fill="#FBBF24" fill-opacity="0.85"/>
+  <circle cx="575" cy="105" r="74" fill="#FBBF24" fill-opacity="0.22"/>
+  <path d="M0 340L155 195L305 315L460 165L635 295L720 245V460H0V340Z" fill="url(#mtn1)"/>
+  <path d="M0 375L110 285L245 365L405 245L565 365L720 305V460H0V375Z" fill="url(#mtn2)"/>
+  <path d="M0 390C150 365 260 415 410 390C540 368 630 400 720 385V460H0V390Z" fill="#0284C7" fill-opacity="0.82"/>
+  <path d="M125 140C215 90 340 95 455 148" stroke="#0F172A" stroke-width="2.5" stroke-dasharray="7 7" stroke-opacity="0.35"/>
+  <circle cx="125" cy="140" r="8" fill="#0D9488"/>
+  <circle cx="455" cy="148" r="8" fill="#F59E0B"/>
+  <g transform="translate(275,92)">
+    <rect x="0" y="0" width="170" height="58" rx="14" fill="#FFFFFF" fill-opacity="0.95"/>
+    <circle cx="24" cy="29" r="11" fill="#0D9488" fill-opacity="0.16"/>
+    <circle cx="24" cy="29" r="5" fill="#0D9488"/>
+    <rect x="44" y="17" width="96" height="9" rx="4.5" fill="#0F172A" fill-opacity="0.8"/>
+    <rect x="44" y="33" width="68" height="7" rx="3.5" fill="#64748B" fill-opacity="0.5"/>
+  </g>
+  <g transform="translate(88,242)">
+    <rect x="0" y="0" width="184" height="62" rx="14" fill="#FFFFFF" fill-opacity="0.94"/>
+    <circle cx="26" cy="31" r="12" fill="#0284C7" fill-opacity="0.15"/>
+    <circle cx="26" cy="31" r="5.5" fill="#0284C7"/>
+    <rect x="46" y="18" width="112" height="9" rx="4.5" fill="#0F172A" fill-opacity="0.8"/>
+    <rect x="46" y="34" width="84" height="7" rx="3.5" fill="#0D9488" fill-opacity="0.7"/>
+  </g>
+</svg>

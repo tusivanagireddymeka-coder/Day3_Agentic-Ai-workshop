@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Saved Travel Plans — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header" style="display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap;">
+      <div>
+        <span class="badge badge-teal">SQLite Persistence</span>
+        <h1 style="margin:8px 0 4px;">Saved Travel Plans</h1>
+        <p>All generated itineraries, budgets, and agent logs remain stored locally across restarts.</p>
+      </div>
+      <a href="{{ url_for('planner') }}" class="btn btn-primary">+ Create New Plan</a>
+    </div>
+
+    {% if not plans %}
+      <div class="card" style="text-align:center; padding:44px 20px;">
+        <h3>No Saved Plans Yet</h3>
+        <p style="color:var(--ink-muted);">Run the 3-agent planner once to store your first travel report in SQLite.</p>
+        <a href="{{ url_for('planner') }}" class="btn btn-primary">Plan Your First Trip</a>
+      </div>
+    {% else %}
+      <div class="card log-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trip Title</th>
+              <th>Selected Destination</th>
+              <th>Budget / Style</th>
+              <th>Dates &amp; Group</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in plans %}
+            <tr id="plan-row-{{ p.id }}">
+              <td>
+                <strong>{{ p.title }}</strong><br/>
+                <small class="hint">ID: {{ p.id }} · Created {{ p.created_at }}</small>
+              </td>
+              <td>{{ p.selected_destination or p.destination_preference }}</td>
+              <td>₹{{ "{:,.0f}".format(p.budget_inr) }} · {{ p.travel_style }}</td>
+              <td>{{ p.start_date }} ({{ p.duration_days }}D) · {{ p.num_travelers }} pax</td>
+              <td>
+                <span class="badge {% if p.status == 'completed' %}badge-green{% elif p.status == 'failed' %}badge-red{% else %}badge-blue{% endif %}">
+                  {{ p.status|upper }}
+                </span>
+              </td>
+              <td style="white-space:nowrap;">
+                <a href="{{ url_for('dashboard_plan', plan_id=p.id) }}" class="btn btn-secondary btn-sm">Dashboard</a>
+                {% if p.status == 'completed' %}
+                  <a href="{{ url_for('report_view', plan_id=p.id) }}" class="btn btn-primary btn-sm">Report</a>
+                  <a href="{{ url_for('api_download_pdf', plan_id=p.id) }}" class="btn btn-accent btn-sm">PDF</a>
+                {% endif %}
+                <button type="button" class="btn btn-danger btn-sm" data-delete-plan="{{ p.id }}">Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

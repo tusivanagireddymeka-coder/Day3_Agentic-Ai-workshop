@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Final Travel Report — {{ app_name }}{% endblock %}
+
+{% block subnav %}
+<div class="plan-subnav">
+  <div class="container subnav-row">
+    <div><strong>{{ plan.title }}</strong></div>
+    <div class="tab-strip">
+      <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" class="tab-item">Execution</a>
+      <a href="{{ url_for('destinations_view', plan_id=plan.id) }}" class="tab-item">Destinations</a>
+      <a href="{{ url_for('budget_view', plan_id=plan.id) }}" class="tab-item">Budget</a>
+      <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="tab-item">Itinerary</a>
+      <a href="{{ url_for('report_view', plan_id=plan.id) }}" class="tab-item active">Final Report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 980px;">
+    {% if not plan.final_report %}
+      <div class="card">
+        <h2>Final Report Not Ready Yet</h2>
+        <p>Please wait for all three agents to finish executing.</p>
+        <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" class="btn btn-primary">Go to Execution Dashboard</a>
+      </div>
+    {% else %}
+      {% set r = plan.final_report %}
+      {% set d = r.selected_destination %}
+      {% set b = r.budget_output.breakdown %}
+
+      <div class="card no-print" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <strong>Complete Travel Blueprint Ready</strong>
+          <div class="hint">Export as a multi-section PDF or print cleanly from your browser.</div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" onclick="window.print()" class="btn btn-secondary">Print Report</button>
+          <a href="{{ url_for('api_download_pdf', plan_id=plan.id) }}" class="btn btn-primary">Download PDF Report</a>
+        </div>
+      </div>
+
+      <article class="card" style="padding:30px;">
+        <div style="border-bottom:2px solid var(--border); padding-bottom:16px; margin-bottom:20px;">
+          <span class="badge badge-teal">{{ app_name }} · Complete Travel Report</span>
+          <h1 style="margin:8px 0 6px;">{{ r.title }}</h1>
+          <p class="hint" style="margin:0;">
+            Plan ID: {{ r.plan_id }} · Created: {{ r.created_at }} · Starting: {{ r.user_request.starting_location }} ·
+            Dates: {{ r.user_request.start_date }} ({{ r.user_request.duration_days }} Days) ·
+            Travelers: {{ r.user_request.num_travelers }} ({{ r.user_request.travel_style }})
+          </p>
+        </div>
+
+        <h3>1. Recommended Destination: {{ d.destination_name }} ({{ d.state_or_region }})</h3>
+        <p style="color:var(--ink-muted);">{{ d.description }}</p>
+        <p style="font-size:0.92rem;">
+          <strong>Distance:</strong> {{ d.estimated_travel_distance_text }} ·
+          <strong>Suitability:</strong> {{ d.suitability_score }}/100 ·
+          <strong>Weather Note:</strong> {{ d.seasonal_weather_note }}
+        </p>
+        <p style="font-size:0.92rem;"><strong>Places to Visit:</strong> {{ d.main_attractions|join(', ') }}{% if d.hidden_gems %} (Hidden gems: {{ d.hidden_gems|join(', ') }}){% endif %}</p>
+
+        <h3 style="margin-top:24px;">2. Budget Breakdown ({{ b.price_label }})</h3>
+        <table>
+          <thead><tr><th>Category</th><th>Group Total</th><th>Per Person</th></tr></thead>
+          <tbody>
+            <tr><td>Transportation</td><td>₹{{ "{:,.0f}".format(b.transportation_inr) }}</td><td>₹{{ "{:,.0f}".format(b.transportation_inr / r.user_request.num_travelers) }}</td></tr>
+            <tr><td>Accommodation ({{ b.accommodation_nights }} nights)</td><td>₹{{ "{:,.0f}".format(b.accommodation_inr) }}</td><td>₹{{ "{:,.0f}".format(b.accommodation_inr / r.user_request.num_travelers) }}</td></tr>
+            <tr><td>Food &amp; Dining</td><td>₹{{ "{:,.0f}".format(b.food_inr) }}</td><td>₹{{ "{:,.0f}".format(b.food_inr / r.user_request.num_travelers) }}</td></tr>
+            <tr><td>Activities &amp; Sightseeing</td><td>₹{{ "{:,.0f}".format(b.activities_sightseeing_inr) }}</td><td>₹{{ "{:,.0f}".format(b.activities_sightseeing_inr / r.user_request.num_travelers) }}</td></tr>
+            <tr><td>Local Transportation</td><td>₹{{ "{:,.0f}".format(b.local_transportation_inr) }}</td><td>₹{{ "{:,.0f}".format(b.local_transportation_inr / r.user_request.num_travelers) }}</td></tr>
+            <tr><td>Miscellaneous &amp; Emergency Reserve</td><td>₹{{ "{:,.0f}".format(b.miscellaneous_inr + b.emergency_reserve_inr) }}</td><td>₹{{ "{:,.0f}".format((b.miscellaneous_inr + b.emergency_reserve_inr) / r.user_request.num_travelers) }}</td></tr>
+            <tr style="font-weight:700; background:var(--surface-muted);">
+              <td>Total Estimated / Remaining</td>
+              <td>₹{{ "{:,.0f}".format(b.total_estimated_inr) }} (Target ₹{{ "{:,.0f}".format(b.user_budget_inr) }})</td>
+              <td>₹{{ "{:,.0f}".format(b.per_person_inr) }}/person (Rem: ₹{{ "{:,.0f}".format(b.remaining_budget_inr) }})</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="margin-top:24px;">3. Accommodation &amp; Transportation Suggestions</h3>
+        <ul style="color:var(--ink-muted);">
+          {% for s in r.accommodation_suggestions %}<li>{{ s }}</li>{% endfor %}
+          {% for t in r.transportation_recommendations %}<li>{{ t }}</li>{% endfor %}
+        </ul>
+
+        <h3 style="margin-top:24px;">4. Day-by-Day Schedule</h3>
+        {% for day in r.itinerary_output.days %}
+        <div style="border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <strong>Day {{ day.day_number }} ({{ day.date }}) — {{ day.theme }}</strong>
+            <span class="badge badge-teal">Est. ₹{{ "{:,.0f}".format(day.daily_expenditure_inr) }}</span>
+          </div>
+          <ul style="margin:8px 0; padding-left:18px; font-size:0.9rem; color:var(--ink-muted);">
+            {% for s in day.morning_activities + day.afternoon_activities + day.evening_activities %}
+            <li><strong>{{ s.time_range }} — {{ s.title }}:</strong> {{ s.description }} ({{ s.location }}, Est ₹{{ "{:,.0f}".format(s.estimated_cost_inr) }})</li>
+            {% endfor %}
+          </ul>
+          <div style="font-size:0.86rem; color:var(--ink-subtle);">
+            <strong>Food:</strong> {% for m in day.food_suggestions %}{{ m.meal_type }}: {{ m.suggestion }}{% if not loop.last %} · {% endif %}{% endfor %}
+            <br/><strong>Transit:</strong> {{ day.transportation_requirements }}
+          </div>
+        </div>
+        {% endfor %}
+
+        <h3 style="margin-top:24px;">5. Travel Tips</h3>
+        <ul style="color:var(--ink-muted);">
+          {% for tip in r.itinerary_output.travel_tips %}<li>{{ tip }}</li>{% endfor %}
+        </ul>
+
+        <div class="alert alert-info" style="margin-top:20px; margin-bottom:0;">
+          <strong>Disclaimer:</strong> {{ r.disclaimer }}
+        </div>
+      </article>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

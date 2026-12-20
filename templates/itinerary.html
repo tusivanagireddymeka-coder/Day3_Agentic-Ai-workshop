@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Itinerary Dashboard — {{ app_name }}{% endblock %}
+
+{% block subnav %}
+<div class="plan-subnav">
+  <div class="container subnav-row">
+    <div><strong>{{ plan.title }}</strong></div>
+    <div class="tab-strip">
+      <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" class="tab-item">Execution</a>
+      <a href="{{ url_for('destinations_view', plan_id=plan.id) }}" class="tab-item">Destinations</a>
+      <a href="{{ url_for('budget_view', plan_id=plan.id) }}" class="tab-item">Budget</a>
+      <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="tab-item active">Itinerary</a>
+      <a href="{{ url_for('report_view', plan_id=plan.id) }}" class="tab-item">Final Report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header" style="display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap;">
+      <div>
+        <span class="badge badge-amber">Agent 3 Output · Professional Itinerary Planner</span>
+        <h1 style="margin:8px 0 4px;">Day-by-Day Travel Itinerary</h1>
+        <p>
+          {% if plan.final_report and plan.final_report.itinerary_output %}
+            {{ plan.final_report.itinerary_output.schedule_notes }}
+          {% else %}
+            Realistic schedule aligned with your destination and budget constraints.
+          {% endif %}
+        </p>
+      </div>
+      {% if plan.itinerary_days %}
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="expand-all-days" class="btn btn-secondary btn-sm">Expand All</button>
+        <button type="button" id="collapse-all-days" class="btn btn-secondary btn-sm">Collapse All</button>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if not plan.itinerary_days %}
+      <div class="card">
+        <p>Itinerary has not finished generating yet. <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" style="color:var(--primary); font-weight:600;">Return to Agent Dashboard</a>.</p>
+      </div>
+    {% else %}
+      {% for day in plan.itinerary_days %}
+      <div class="card day-card">
+        <button type="button" class="day-header" data-day-toggle="day-body-{{ day.day_number }}">
+          <div>
+            <span class="badge badge-teal">Day {{ day.day_number }} · {{ day.date }}</span>
+            <h3 style="margin:6px 0 2px;">{{ day.theme }}</h3>
+            <small style="color:var(--ink-subtle);">Places: {{ day.places_to_visit|join(', ') }}</small>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700; color:var(--primary);">₹{{ "{:,.0f}".format(day.daily_expenditure_inr) }}</div>
+            <small data-day-arrow style="color:var(--ink-subtle);">▲ Hide</small>
+          </div>
+        </button>
+
+        <div id="day-body-{{ day.day_number }}" class="day-body">
+          <div class="grid-3" style="margin-top:14px;">
+            <div>
+              <strong style="color:var(--primary-dark);">Morning</strong>
+              {% for s in day.morning_activities %}
+              <div class="slot-block">
+                <small class="badge badge-slate">{{ s.time_range }}</small>
+                <div style="font-weight:600; margin-top:6px;">{{ s.title }}</div>
+                <p style="margin:4px 0; font-size:0.88rem; color:var(--ink-muted);">{{ s.description }}</p>
+                <small class="hint">{{ s.location }} · Est: ₹{{ "{:,.0f}".format(s.estimated_cost_inr) }}</small>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div>
+              <strong style="color:var(--accent);">Afternoon</strong>
+              {% for s in day.afternoon_activities %}
+              <div class="slot-block">
+                <small class="badge badge-slate">{{ s.time_range }}</small>
+                <div style="font-weight:600; margin-top:6px;">{{ s.title }}</div>
+                <p style="margin:4px 0; font-size:0.88rem; color:var(--ink-muted);">{{ s.description }}</p>
+                <small class="hint">{{ s.location }} · Est: ₹{{ "{:,.0f}".format(s.estimated_cost_inr) }}</small>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div>
+              <strong style="color:var(--amber);">Evening</strong>
+              {% for s in day.evening_activities %}
+              <div class="slot-block">
+                <small class="badge badge-slate">{{ s.time_range }}</small>
+                <div style="font-weight:600; margin-top:6px;">{{ s.title }}</div>
+                <p style="margin:4px 0; font-size:0.88rem; color:var(--ink-muted);">{{ s.description }}</p>
+                <small class="hint">{{ s.location }} · Est: ₹{{ "{:,.0f}".format(s.estimated_cost_inr) }}</small>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:16px;">
+            <div class="slot-block">
+              <strong>Meal Suggestions (Est. Food: ₹{{ "{:,.0f}".format(day.daily_food_cost_inr) }})</strong>
+              <ul style="margin:8px 0 0; padding-left:18px; font-size:0.88rem; color:var(--ink-muted);">
+                {% for m in day.food_suggestions %}
+                <li><strong>{{ m.meal_type }}:</strong> {{ m.suggestion }} ({{ m.area_or_spot }}) — ₹{{ "{:,.0f}".format(m.estimated_cost_inr) }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="slot-block">
+              <strong>Logistics &amp; Rest Buffer</strong>
+              <p style="margin:8px 0 4px; font-size:0.88rem; color:var(--ink-muted);"><strong>Transportation:</strong> {{ day.transportation_requirements }} (Local Est: ₹{{ "{:,.0f}".format(day.daily_local_transport_cost_inr) }})</p>
+              <p style="margin:0; font-size:0.88rem; color:var(--ink-muted);"><strong>Rest &amp; Flex Time:</strong> {{ day.rest_and_flex_time }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      {% if plan.final_report and plan.final_report.itinerary_output %}
+      <div class="grid-2" style="margin-top:22px;">
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Smart Travel Tips</h3>
+          <ul style="margin:0; padding-left:18px; color:var(--ink-muted);">
+            {% for tip in plan.final_report.itinerary_output.travel_tips %}<li>{{ tip }}</li>{% endfor %}
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Packing Checklist</h3>
+          <ul style="margin:0; padding-left:18px; color:var(--ink-muted);">
+            {% for item in plan.final_report.itinerary_output.packing_suggestions %}<li>{{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

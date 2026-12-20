@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Plan Your Trip — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 920px;">
+    <div class="section-header">
+      <span class="badge badge-teal">Travel Input Studio</span>
+      <h1 style="margin:10px 0 6px; font-size:2rem;">Configure Your Multi-Agent Travel Plan</h1>
+      <p>Fill in all preferences below. Our Coordinator validates every input before dispatching the 3 AI agents.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <strong>Quick-Fill Test Scenarios:</strong>
+          <span class="hint">One click loads a realistic sample itinerary setup.</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip-btn" data-preset="goa">Hyderabad → Goa (₹25k, 4D)</button>
+          <button type="button" class="chip-btn" data-preset="hills">Guntur → Hill Stations (₹15k, 3D)</button>
+          <button type="button" class="chip-btn" data-preset="bengaluru">Bengaluru → Any (₹50k, 4 Pax, 5D)</button>
+        </div>
+      </div>
+    </div>
+
+    <form id="travel-planner-form" class="card" novalidate>
+      <div id="form-error-box" class="alert alert-error" style="display:none;"></div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="starting_location">1. Starting Location *</label>
+          <input type="text" id="starting_location" name="starting_location" placeholder="e.g., Hyderabad, Guntur, Bengaluru" required />
+        </div>
+
+        <div class="form-group">
+          <label for="destination_preference">2. Destination or Preference *</label>
+          <input type="text" id="destination_preference" name="destination_preference" placeholder="e.g., Goa, Hill stations, Any suitable destination" required />
+        </div>
+
+        <div class="form-group">
+          <label for="budget_inr">3. Total Travel Budget (INR ₹) *</label>
+          <input type="number" id="budget_inr" name="budget_inr" min="1000" max="10000000" step="500" value="25000" required />
+          <span class="hint">Group total budget in Indian Rupees (minimum ₹1,000).</span>
+        </div>
+
+        <div class="form-group">
+          <label for="num_travelers">4. Number of Travelers *</label>
+          <input type="number" id="num_travelers" name="num_travelers" min="1" max="50" value="2" required />
+        </div>
+
+        <div class="form-group">
+          <label for="duration_days">5. Travel Duration (Days) *</label>
+          <input type="number" id="duration_days" name="duration_days" min="1" max="30" value="4" required />
+        </div>
+
+        <div class="form-group">
+          <label for="start_date">6. Travel Start Date *</label>
+          <input type="date" id="start_date" name="start_date" value="{{ default_start_date }}" required />
+        </div>
+
+        <div class="form-group">
+          <label for="travel_style">7. Travel Style *</label>
+          <select id="travel_style" name="travel_style">
+            <option value="Budget">Budget</option>
+            <option value="Standard" selected>Standard</option>
+            <option value="Luxury">Luxury</option>
+            <option value="Adventure">Adventure</option>
+            <option value="Family">Family</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="preferred_transportation">8. Preferred Transportation *</label>
+          <select id="preferred_transportation" name="preferred_transportation">
+            <option value="Train" selected>Train (Sleeper / 3AC / Express)</option>
+            <option value="Bus">Overnight / Intercity Bus</option>
+            <option value="Flight">Flight (Economy)</option>
+            <option value="Self-Drive / Car">Self-Drive / Cab</option>
+            <option value="Flexible / Mixed">Flexible / Mixed</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="accommodation_preference">9. Accommodation Preference *</label>
+          <select id="accommodation_preference" name="accommodation_preference">
+            <option value="Budget Hotel / Homestay" selected>Budget Hotel / Homestay</option>
+            <option value="Hostel / Dorm">Hostel / Dormitory</option>
+            <option value="3-Star Hotel">3-Star Hotel</option>
+            <option value="Resort / Boutique Stay">Resort / Boutique Stay</option>
+            <option value="Flexible">Flexible</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="traveler_name">Traveler / Profile Name (Optional)</label>
+          <input type="text" id="traveler_name" name="traveler_name" placeholder="Guest Traveler" />
+        </div>
+
+        <div class="form-group full">
+          <label for="interests">10. Interests &amp; Activities *</label>
+          <input type="text" id="interests" name="interests" value="Sightseeing, Local Food, Culture" required />
+          <div class="chip-row" style="margin-top:6px;">
+            {% for chip in ["Beaches", "Hill Stations", "Heritage", "Local Food", "Adventure", "Waterfalls", "Coffee & Tea", "Photography", "Shopping"] %}
+            <button type="button" class="chip-btn" data-interest-chip="{{ chip }}">{{ chip }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="llm_model">Local Ollama Model (i5 / 8 GB RAM Optimized)</label>
+          <select id="llm_model" name="llm_model">
+            {% for m in models %}
+            <option value="{{ m.name }}">
+              {{ m.display_name }} — {{ m.ram_required_gb }} GB RAM
+              {% if ollama_health.available and m.name in ollama_health.installed_models %}[Pulled Locally]{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          <span class="hint">
+            {% if ollama_health.available %}
+              Ollama reachable at {{ ollama_health.base_url }}. Installed: {{ ollama_health.installed_models|join(', ') or 'none pulled yet' }}.
+            {% else %}
+              Ollama not detected locally — agents will run in transparent deterministic fallback mode until Ollama is started.
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="form-group" style="justify-content:center;">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin-top:14px;">
+            <input type="checkbox" id="use_live_apis" name="use_live_apis" style="width:auto;" />
+            <span>Enable optional OpenStreetMap &amp; Open-Meteo lookups</span>
+          </label>
+          <span class="hint">Requires internet access; gracefully falls back if offline. Never fabricates live bookings.</span>
+        </div>
+      </div>
+
+      <div style="margin-top:24px; display:flex; justify-content:flex-end; gap:12px;">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+        <button type="submit" id="submit-plan-btn" class="btn btn-primary">Launch Multi-Agent Planner</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

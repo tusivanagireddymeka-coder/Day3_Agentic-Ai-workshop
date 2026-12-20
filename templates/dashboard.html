@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Agent Execution Dashboard — {{ app_name }}{% endblock %}
+
+{% block subnav %}
+{% if plan %}
+<div class="plan-subnav">
+  <div class="container subnav-row">
+    <div>
+      <strong>{{ plan.title }}</strong>
+      <span class="badge badge-slate" style="margin-left:8px;">ID: {{ plan.id }}</span>
+    </div>
+    <div class="tab-strip">
+      <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" class="tab-item active">Execution</a>
+      <a href="{{ url_for('destinations_view', plan_id=plan.id) }}" class="tab-item">Destinations</a>
+      <a href="{{ url_for('budget_view', plan_id=plan.id) }}" class="tab-item">Budget</a>
+      <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="tab-item">Itinerary</a>
+      <a href="{{ url_for('report_view', plan_id=plan.id) }}" class="tab-item">Final Report</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    {% if not plan %}
+      <div class="card" style="text-align:center; padding:48px 24px;">
+        <h2>No Travel Plan Selected</h2>
+        <p style="color:var(--ink-muted);">Create a new travel plan to watch all three AI agents collaborate in real time.</p>
+        <a href="{{ url_for('planner') }}" class="btn btn-primary">Start New Travel Plan</a>
+      </div>
+    {% else %}
+      <div id="execution-dashboard" data-plan-id="{{ plan.id }}" data-status="{{ plan.status }}">
+        <div class="card" style="margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <span id="exec-stage-badge" class="badge {% if plan.status == 'completed' %}badge-green{% elif plan.status == 'failed' %}badge-red{% else %}badge-blue{% endif %}">
+                {{ plan.status|upper }}
+              </span>
+              <span id="exec-progress-text" style="margin-left:10px; font-weight:600;">
+                {{ plan.progress_pct }}% — {{ plan.current_stage|replace('_', ' ') }}
+              </span>
+            </div>
+            <div id="exec-action-bar" style="display:{% if plan.status == 'completed' %}flex{% else %}none{% endif %}; gap:8px; flex-wrap:wrap;">
+              <a href="{{ url_for('destinations_view', plan_id=plan.id) }}" class="btn btn-secondary btn-sm">View Destinations</a>
+              <a href="{{ url_for('budget_view', plan_id=plan.id) }}" class="btn btn-secondary btn-sm">Budget Charts</a>
+              <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="btn btn-secondary btn-sm">View Itinerary</a>
+              <a href="{{ url_for('report_view', plan_id=plan.id) }}" class="btn btn-primary btn-sm">Complete Report &amp; PDF</a>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="exec-progress-fill" class="progress-fill" style="width: {{ plan.progress_pct }}%;"></div>
+          </div>
+        </div>
+
+        <div id="exec-warnings">
+          {% if plan.warnings %}
+            <div class="alert alert-warning">
+              <strong>System Notices:</strong>
+              <ul>
+                {% for w in plan.warnings %}<li>{{ w }}</li>{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+          {% if plan.error_message %}
+            <div class="alert alert-error"><strong>Error:</strong> {{ plan.error_message }}</div>
+          {% endif %}
+        </div>
+
+        <div class="grid-4" style="margin-bottom:22px;">
+          <div id="card-coord-agent" class="card agent-card {% if plan.status == 'completed' %}completed{% else %}running{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Travel Coordinator</strong>
+              <span data-agent-status class="badge badge-slate">{{ plan.status|upper }}</span>
+            </div>
+            <p class="hint" style="margin:8px 0 0;">Orchestrates workflow, validates agent JSON, checks budget overruns.</p>
+          </div>
+
+          <div id="card-dest-agent" class="card agent-card {% if plan.destinations %}completed{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>1. Destination Agent</strong>
+              <span data-agent-status class="badge badge-teal">{% if plan.destinations %}COMPLETED{% else %}WAITING{% endif %}</span>
+            </div>
+            <p id="preview-destination" class="hint" style="margin:8px 0 0;">
+              {% if plan.selected_destination %}
+                Selected: <strong>{{ plan.selected_destination }}</strong>
+              {% else %}
+                Awaiting destination analysis...
+              {% endif %}
+            </p>
+          </div>
+
+          <div id="card-budget-agent" class="card agent-card {% if plan.latest_budget %}completed{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>2. Budget Agent</strong>
+              <span data-agent-status class="badge badge-blue">{% if plan.latest_budget %}COMPLETED{% else %}WAITING{% endif %}</span>
+            </div>
+            <p id="preview-budget" class="hint" style="margin:8px 0 0;">
+              {% if plan.latest_budget %}
+                Est. <strong>₹{{ "{:,.0f}".format(plan.latest_budget.breakdown.total_estimated_inr) }}</strong>
+                (₹{{ "{:,.0f}".format(plan.latest_budget.breakdown.per_person_inr) }}/person)
+              {% else %}
+                Awaiting financial breakdown...
+              {% endif %}
+            </p>
+          </div>
+
+          <div id="card-itin-agent" class="card agent-card {% if plan.itinerary_days %}completed{% endif %}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>3. Itinerary Agent</strong>
+              <span data-agent-status class="badge badge-amber">{% if plan.itinerary_days %}COMPLETED{% else %}WAITING{% endif %}</span>
+            </div>
+            <p id="preview-itinerary" class="hint" style="margin:8px 0 0;">
+              {% if plan.itinerary_days %}
+                <strong>{{ plan.itinerary_days|length }} day(s)</strong> scheduled with meals &amp; transit
+              {% else %}
+                Awaiting day-by-day schedule...
+              {% endif %}
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 12px;">Live Agent Execution Log</h3>
+          <div class="log-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Agent</th>
+                  <th>Stage</th>
+                  <th>Status</th>
+                  <th>Attempt</th>
+                  <th>Duration</th>
+                  <th>Summary / Output</th>
+                </tr>
+              </thead>
+              <tbody id="exec-log-body">
+                {% for l in plan.logs %}
+                <tr>
+                  <td><strong>{{ l.agent_name }}</strong></td>
+                  <td>{{ l.stage }}</td>
+                  <td>
+                    <span class="badge {% if l.status == 'completed' %}badge-green{% elif l.status == 'retrying' %}badge-amber{% elif l.status == 'failed' %}badge-red{% else %}badge-blue{% endif %}">
+                      {{ l.status }}
+                    </span>
+                  </td>
+                  <td>#{{ l.attempt }}</td>
+                  <td>{% if l.duration_ms %}{{ l.duration_ms }} ms{% else %}—{% endif %}</td>
+                  <td>
+                    {{ l.output_summary or l.input_summary or l.error_message }}
+                    {% if l.used_fallback %}<span class="badge badge-amber" style="margin-left:6px;">Fallback</span>{% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6">Waiting for coordinator execution logs...</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

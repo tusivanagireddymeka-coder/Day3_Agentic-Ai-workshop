@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Destination Results — {{ app_name }}{% endblock %}
+
+{% block subnav %}
+<div class="plan-subnav">
+  <div class="container subnav-row">
+    <div><strong>{{ plan.title }}</strong></div>
+    <div class="tab-strip">
+      <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" class="tab-item">Execution</a>
+      <a href="{{ url_for('destinations_view', plan_id=plan.id) }}" class="tab-item active">Destinations</a>
+      <a href="{{ url_for('budget_view', plan_id=plan.id) }}" class="tab-item">Budget</a>
+      <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="tab-item">Itinerary</a>
+      <a href="{{ url_for('report_view', plan_id=plan.id) }}" class="tab-item">Final Report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="badge badge-teal">Agent 1 Output · Destination Specialist</span>
+      <h1 style="margin:8px 0 4px;">Recommended Destinations</h1>
+      <p>
+        {% if plan.final_report and plan.final_report.destination_output %}
+          {{ plan.final_report.destination_output.analysis_summary }}
+        {% else %}
+          Destination recommendations from {{ plan.starting_location }}. Select any alternative to regenerate the budget &amp; itinerary.
+        {% endif %}
+      </p>
+    </div>
+
+    {% if not plan.destinations %}
+      <div class="card">
+        <p>Destinations are still being evaluated. <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" style="color:var(--primary); font-weight:600;">Return to Agent Dashboard</a>.</p>
+      </div>
+    {% else %}
+      <div class="grid-3">
+        {% for d in plan.destinations %}
+        {% set is_sel = (d.destination_name == plan.selected_destination) %}
+        {% set img_name = 'dest-coast.svg' if 'beach' in (d.description|lower) or 'goa' in (d.destination_name|lower) or 'pondicherry' in (d.destination_name|lower) or 'gokarna' in (d.destination_name|lower) else ('dest-heritage.svg' if 'heritage' in (d.description|lower) or 'palace' in (d.description|lower) or 'hampi' in (d.destination_name|lower) or 'udaipur' in (d.destination_name|lower) else 'dest-hills.svg') %}
+        <article class="card dest-card {% if is_sel %}selected{% endif %}">
+          <img src="{{ url_for('static', filename='images/' + img_name) }}" alt="{{ d.destination_name }}" class="dest-banner" />
+          <div class="dest-body">
+            <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+              <div>
+                <h3 style="margin:0;">{{ d.destination_name }}</h3>
+                <small style="color:var(--ink-subtle);">{{ d.state_or_region }}</small>
+              </div>
+              <span class="score-pill">{{ d.suitability_score }}/100</span>
+            </div>
+
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              {% if is_sel %}
+                <span class="badge badge-green">Selected Primary</span>
+              {% endif %}
+              <span class="badge badge-slate">{{ d.data_source }}</span>
+            </div>
+
+            <p style="margin:0; color:var(--ink-muted); font-size:0.92rem;">{{ d.description }}</p>
+
+            <div style="font-size:0.88rem; background:var(--surface-muted); padding:10px 12px; border-radius:10px;">
+              <div><strong>Distance:</strong> {{ d.estimated_travel_distance_text }}</div>
+              <div><strong>Recommended Stay:</strong> {{ d.estimated_days }} day(s)</div>
+              <div><strong>Est. Min Group Cost:</strong> ₹{{ "{:,.0f}".format(d.estimated_min_budget_inr) }} <small>(AI Estimate)</small></div>
+              <div><strong>Weather Note:</strong> {{ d.seasonal_weather_note }}</div>
+            </div>
+
+            <div>
+              <strong style="font-size:0.86rem;">Top Attractions</strong>
+              <ul style="margin:6px 0 0; padding-left:18px; font-size:0.88rem; color:var(--ink-muted);">
+                {% for a in d.main_attractions[:5] %}<li>{{ a }}</li>{% endfor %}
+              </ul>
+            </div>
+
+            {% if d.hidden_gems %}
+            <div>
+              <strong style="font-size:0.86rem;">Hidden Gems</strong>
+              <div style="font-size:0.85rem; color:var(--ink-muted); margin-top:4px;">{{ d.hidden_gems|join(' · ') }}</div>
+            </div>
+            {% endif %}
+
+            <div>
+              <strong style="font-size:0.86rem;">Why Selected</strong>
+              <ul style="margin:6px 0 0; padding-left:18px; font-size:0.86rem; color:var(--ink-muted);">
+                {% for r in d.reasons_for_recommendation %}<li>{{ r }}</li>{% endfor %}
+              </ul>
+            </div>
+
+            <div style="margin-top:auto; padding-top:8px;">
+              {% if is_sel %}
+                <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="btn btn-primary" style="width:100%;">View Active Plan Itinerary</a>
+              {% else %}
+                <button type="button" class="btn btn-secondary" style="width:100%;" data-plan-id="{{ plan.id }}" data-regenerate-dest="{{ d.destination_name }}">
+                  Select &amp; Regenerate Plan
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

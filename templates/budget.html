@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Budget Dashboard — {{ app_name }}{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block subnav %}
+<div class="plan-subnav">
+  <div class="container subnav-row">
+    <div><strong>{{ plan.title }}</strong></div>
+    <div class="tab-strip">
+      <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" class="tab-item">Execution</a>
+      <a href="{{ url_for('destinations_view', plan_id=plan.id) }}" class="tab-item">Destinations</a>
+      <a href="{{ url_for('budget_view', plan_id=plan.id) }}" class="tab-item active">Budget</a>
+      <a href="{{ url_for('itinerary_view', plan_id=plan.id) }}" class="tab-item">Itinerary</a>
+      <a href="{{ url_for('report_view', plan_id=plan.id) }}" class="tab-item">Final Report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-header" style="display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap;">
+      <div>
+        <span class="badge badge-blue">Agent 2 Output · Financial Planning Specialist</span>
+        <h1 style="margin:8px 0 4px;">Budget &amp; Expense Breakdown</h1>
+        <p>Group and per-person INR estimates for <strong>{{ plan.selected_destination or plan.destination_preference }}</strong>.</p>
+      </div>
+      {% if plan.latest_budget %}
+      <button type="button" id="toggle-cost-view" class="btn btn-secondary btn-sm">
+        Showing: Group Total (Switch to Per-Person)
+      </button>
+      {% endif %}
+    </div>
+
+    {% if not plan.latest_budget %}
+      <div class="card">
+        <p>Budget analysis is not available yet. <a href="{{ url_for('dashboard_plan', plan_id=plan.id) }}" style="color:var(--primary); font-weight:600;">Check Execution Dashboard</a>.</p>
+      </div>
+    {% else %}
+      {% set bo = plan.latest_budget %}
+      {% set b = bo.breakdown %}
+
+      <div class="alert alert-info">
+        <strong>Transparency Label:</strong> {{ b.price_label }}
+        {% if bo.optimization_applied %} · <span class="badge badge-teal">Budget Optimization Applied</span>{% endif %}
+      </div>
+
+      <div class="grid-4" style="margin-bottom:22px;">
+        <div class="card">
+          <div class="kpi-label">Total Target Budget</div>
+          <div class="kpi-value" data-cost-group="{{ b.user_budget_inr }}">₹{{ "{:,.0f}".format(b.user_budget_inr) }}</div>
+          <small class="hint">{{ plan.num_travelers }} traveler(s) · {{ plan.duration_days }} days</small>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Estimated Expenditure</div>
+          <div class="kpi-value" style="color:{% if b.within_budget %}var(--primary){% else %}var(--danger){% endif %};" data-cost-group="{{ b.total_estimated_inr }}">
+            ₹{{ "{:,.0f}".format(b.total_estimated_inr) }}
+          </div>
+          <small class="hint">{{ b.budget_utilization_pct }}% of total budget</small>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Remaining Buffer</div>
+          <div class="kpi-value" style="color:{% if b.remaining_budget_inr >= 0 %}var(--success){% else %}var(--danger){% endif %};" data-cost-group="{{ b.remaining_budget_inr }}">
+            ₹{{ "{:,.0f}".format(b.remaining_budget_inr) }}
+          </div>
+          <small class="hint">{% if b.within_budget %}Within Budget{% else %}Over Budget{% endif %}</small>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Cost Per Person</div>
+          <div class="kpi-value">₹{{ "{:,.0f}".format(b.per_person_inr) }}</div>
+          <small class="hint">Daily Cap: ₹{{ "{:,.0f}".format(b.daily_activity_budget_cap_inr + b.daily_food_budget_cap_inr) }} (act+food)</small>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:22px;">
+        <div class="card">
+          <h3 style="margin:0 0 14px;">Expense Share by Category</h3>
+          <canvas id="expenseBreakdownChart" height="240"></canvas>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 14px;">Budget vs Estimated Expenditure</h3>
+          <canvas id="budgetComparisonChart" height="240"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin:0 0 12px;">Detailed Expense Breakdown</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Group Total</th>
+                <th>Per Person</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Intercity Transportation</td><td data-cost-group="{{ b.transportation_inr }}">₹{{ "{:,.0f}".format(b.transportation_inr) }}</td><td>₹{{ "{:,.0f}".format(b.transportation_inr / plan.num_travelers) }}</td></tr>
+              <tr><td>Accommodation ({{ b.accommodation_nights }} nights)</td><td data-cost-group="{{ b.accommodation_inr }}">₹{{ "{:,.0f}".format(b.accommodation_inr) }}</td><td>₹{{ "{:,.0f}".format(b.accommodation_inr / plan.num_travelers) }}</td></tr>
+              <tr><td>Food &amp; Dining</td><td data-cost-group="{{ b.food_inr }}">₹{{ "{:,.0f}".format(b.food_inr) }}</td><td>₹{{ "{:,.0f}".format(b.food_inr / plan.num_travelers) }}</td></tr>
+              <tr><td>Activities &amp; Sightseeing</td><td data-cost-group="{{ b.activities_sightseeing_inr }}">₹{{ "{:,.0f}".format(b.activities_sightseeing_inr) }}</td><td>₹{{ "{:,.0f}".format(b.activities_sightseeing_inr / plan.num_travelers) }}</td></tr>
+              <tr><td>Local Transportation</td><td data-cost-group="{{ b.local_transportation_inr }}">₹{{ "{:,.0f}".format(b.local_transportation_inr) }}</td><td>₹{{ "{:,.0f}".format(b.local_transportation_inr / plan.num_travelers) }}</td></tr>
+              <tr><td>Miscellaneous</td><td data-cost-group="{{ b.miscellaneous_inr }}">₹{{ "{:,.0f}".format(b.miscellaneous_inr) }}</td><td>₹{{ "{:,.0f}".format(b.miscellaneous_inr / plan.num_travelers) }}</td></tr>
+              <tr><td>Emergency Reserve</td><td data-cost-group="{{ b.emergency_reserve_inr }}">₹{{ "{:,.0f}".format(b.emergency_reserve_inr) }}</td><td>₹{{ "{:,.0f}".format(b.emergency_reserve_inr / plan.num_travelers) }}</td></tr>
+              <tr style="font-weight:700; background:var(--surface-muted);">
+                <td>Total Estimated</td>
+                <td data-cost-group="{{ b.total_estimated_inr }}">₹{{ "{:,.0f}".format(b.total_estimated_inr) }}</td>
+                <td>₹{{ "{:,.0f}".format(b.per_person_inr) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 12px;">Standard vs Economical Alternatives</h3>
+          {% if bo.expensive_vs_economical_alternatives %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Standard</th>
+                  <th>Economical Swap</th>
+                  <th>Savings</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for alt in bo.expensive_vs_economical_alternatives %}
+                <tr>
+                  <td><strong>{{ alt.category }}</strong></td>
+                  <td>{{ alt.standard_option }}<br><small>₹{{ "{:,.0f}".format(alt.standard_cost_inr) }}</small></td>
+                  <td>{{ alt.economical_option }}<br><small>₹{{ "{:,.0f}".format(alt.economical_cost_inr) }}</small></td>
+                  <td><span class="badge badge-green">₹{{ "{:,.0f}".format(alt.potential_savings_inr) }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% endif %}
+          {% if bo.optimization_notes %}
+            <div style="margin-top:16px;">
+              <strong>Budget Agent Notes:</strong>
+              <ul style="margin:6px 0 0; padding-left:18px; color:var(--ink-muted); font-size:0.9rem;">
+                {% for n in bo.optimization_notes %}<li>{{ n }}</li>{% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <script id="budget-chart-data" type="application/json" data-travelers="{{ plan.num_travelers }}">{{ b | tojson }}</script>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
